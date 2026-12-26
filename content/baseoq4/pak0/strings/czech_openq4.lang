@@ -1617,6 +1617,8 @@
 	"#str_231313"	"Řeč bez přepisu"
 	"#str_231314"	"[řeč bez přepisu]"
 	"#str_231315"	"[řeč]"
+	"#str_231316"	"Zvukové efekty (CC)"
+	"#str_231317"	"Zobrazovat titulky pro zvukové efekty, monstra a prostředí."
 	"#str_231400"	"Nastavení Androidu"
 	"#str_231762"	"Dotykové rozložení"
 	"#str_231420"	"RUČNÍ"
@@ -2868,4 +2870,13 @@
 	"#str_234427"	"ROZDĚLENÁ OBRAZOVKA PŘEKRAČUJE LIMIT HOSTŮ"
 	"#str_234428"	"HRÁČ %d"
 	"#str_234429"	"ROZDĚLENÁ OBRAZOVKA"
+
+	// Facial-animation cues (stage directions)
+	"#str_cue_happy"	"Šťastně"
+	"#str_cue_furrow"	"Zamračeně"
+	"#str_cue_scared"	"Vyděšeně"
+	"#str_cue_puzzled"	"Zmateně"
+	"#str_cue_confused"	"Rozpačitě"
+	"#str_cue_pain"	"Bolestně"
+	"#str_cue_wry_smile"	"Křivý úsměv"
 }
