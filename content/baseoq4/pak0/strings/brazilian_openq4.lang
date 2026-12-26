@@ -1617,6 +1617,8 @@
 	"#str_231313"	"Fala sem transcrição"
 	"#str_231314"	"[fala sem transcrição]"
 	"#str_231315"	"[fala]"
+	"#str_231316"	"Efeitos sonoros (CC)"
+	"#str_231317"	"Exibir legendas ocultas para efeitos sonoros, monstros e ambiente."
 	"#str_231400"	"Configuração do Android"
 	"#str_231762"	"Layout de toque"
 	"#str_231420"	"MANUAIS"
@@ -2868,4 +2870,13 @@
 	"#str_234427"	"TELA DIVIDIDA EXCEDE O LIMITE DE CONVIDADOS"
 	"#str_234428"	"JOGADOR %d"
 	"#str_234429"	"TELA DIVIDIDA"
+
+	// Facial-animation cues (stage directions)
+	"#str_cue_happy"	"Feliz"
+	"#str_cue_furrow"	"Com a testa franzida"
+	"#str_cue_scared"	"Assustado"
+	"#str_cue_puzzled"	"Perplexo"
+	"#str_cue_confused"	"Confuso"
+	"#str_cue_pain"	"Com dor"
+	"#str_cue_wry_smile"	"Sorriso irônico"
 }
