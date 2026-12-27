@@ -1065,6 +1065,30 @@ void idWindow::MeasureText() {
 	measuredLines = static_cast<float>( lines );
 }
 
+static float openQ4_FitWrappedClassicTextScale( idDeviceContext *dc, const char *text, float textScale, int textAlign, const idVec4 &foreColor, const idRectangle &textRect, int textAdjust, int style ) {
+    float drawScale = textScale;
+    if ( dc == NULL || text == NULL || textRect.w <= 0.0f || textRect.h <= 0.0f || drawScale <= 0.08f ) {
+        return drawScale;
+    }
+    for ( int pass = 0; pass < 4; ++pass ) {
+        float neededHeight = 0.0f;
+        dc->DrawText( text, drawScale, textAlign, foreColor, textRect, true, -1, true, NULL, 0, textAdjust, style, false, &neededHeight );
+        const float maxAllowedHeight = ( textRect.y >= 0.0f && textRect.y < 476.0f )
+			? Min( textRect.h, 476.0f - textRect.y )
+			: textRect.h;
+		if ( neededHeight <= maxAllowedHeight ) {
+			break;
+		}
+		const float fitRatio = ( maxAllowedHeight / neededHeight ) * 0.96f;
+        const float nextScale = Max( 0.08f, drawScale * Min( 0.92f, fitRatio ) );
+        if ( nextScale >= drawScale - 0.001f ) {
+            break;
+        }
+        drawScale = nextScale;
+    }
+    return drawScale;
+}
+
 /*
 ================
 idWindow::Draw
@@ -1087,24 +1111,8 @@ void idWindow::Draw( int time, float x, float y ) {
 	const char *drawn = ( textEllipsis || textKeyNames || textOneLine ) && measuredShortened ? measuredDrawn.c_str() : text.c_str();
 	float drawScale = textScale;
 	const bool wrap = !( flags & WIN_NOWRAP );
-	if ( wrap && !isChatWindow && !textEllipsis && textRect.w > 0.0f && textRect.h > 0.0f && drawScale > 0.08f
-			&& ( gui == NULL || !gui->LegacyRemastered() ) ) {
-		for ( int pass = 0; pass < 3; ++pass ) {
-			idList<int> lineBreaks;
-			dc->DrawText( drawn, drawScale, textAlign, foreColor, textRect, true, -1, true, &lineBreaks, 0, textAdjust, style, false );
-			const int lineCount = lineBreaks.Num() + 1;
-			const float lineSkip = dc->MaxCharHeight( drawScale ) * 1.15f;
-			const float totalHeight = lineCount * lineSkip;
-			if ( lineSkip <= 0.0f || totalHeight <= textRect.h + 0.5f ) {
-				break;
-			}
-			const float fitRatio = ( textRect.h / totalHeight ) * 0.96f;
-			const float nextScale = Max( 0.08f, drawScale * Min( 0.92f, fitRatio ) );
-			if ( nextScale >= drawScale - 0.001f ) {
-				break;
-			}
-			drawScale = nextScale;
-		}
+	if ( wrap && !isChatWindow && !textEllipsis && ( gui == NULL || !gui->LegacyRemastered() ) ) {
+		drawScale = openQ4_FitWrappedClassicTextScale( dc, drawn, textScale, textAlign, foreColor, textRect, textAdjust, style );
 	}
 	dc->DrawText( drawn, drawScale, textAlign, foreColor, textRect, wrap, -1, false, NULL, 0, textAdjust, style, isChatWindow );
 

@@ -3144,7 +3144,8 @@ void idDeviceContext::DrawEditCursor( float x, float y, float scale ) {
 	PaintGlyph( x, openQ4_GlyphDrawY( y, useScale, glyph ), useScale, useFont, glyph, useFont->material );
 }
 
-int idDeviceContext::DrawText( const char *text, float textScale, int textAlign, idVec4 color, idRectangle rectDraw, bool wrap, int cursor, bool calcOnly, idList<int> *breaks, int limit, int adjust, int style, bool chatWindow ) {
+int idDeviceContext::DrawText( const char *text, float textScale, int textAlign, idVec4 color, idRectangle rectDraw, bool wrap, int cursor, bool calcOnly, idList<int> *breaks, int limit, int adjust, int style, bool chatWindow, float *measuredHeight ) {
+	if ( measuredHeight != NULL ) *measuredHeight = 0.0f;
 	const float charSkip = MaxCharWidth( textScale ) + 1;
 	const float fontLineSkip = MaxCharHeight( textScale );
 	const float contentHeight = text != NULL ? static_cast<float>( TextHeight( text, textScale, limit, adjust ) ) : 0.0f;
@@ -3185,7 +3186,10 @@ int idDeviceContext::DrawText( const char *text, float textScale, int textAlign,
 	bool wordBreak = false;
 	const char *p = text;
 	const char *newLinePtr = NULL;
+	const bool verticallyCentered = ( textAlign == Q4_TEXT_ALIGN_VERTICAL_CENTER );
 	float y = openQ4_InitialTextBaseline( rectDraw, textAlign, lineSkip );
+	const float firstBaseline = y;
+	float lastBaseline = y;
 	int count = 0;
 
 	while ( p != NULL ) {
@@ -3282,6 +3286,7 @@ int idDeviceContext::DrawText( const char *text, float textScale, int textAlign,
 		}
 
 		if ( lineBreak || wordBreak ) {
+			lastBaseline = y;
 			const float x = openQ4_AlignedTextX( rectDraw, textAlign, newLineWidth );
 
 			if ( wrap || newLine > 0 ) {
@@ -3302,15 +3307,24 @@ int idDeviceContext::DrawText( const char *text, float textScale, int textAlign,
 			}
 
 			if ( !wrap ) {
+				if ( measuredHeight != NULL ) {
+					*measuredHeight = lineSkip + ( verticallyCentered ? 2.0f : 1.0f ) * ( lastBaseline - firstBaseline );
+				}
 				return newLine;
 			}
 
 			if ( ( limit && count > limit ) || *p == '\0' ) {
+				if ( measuredHeight != NULL ) {
+					*measuredHeight = lineSkip + ( verticallyCentered ? 2.0f : 1.0f ) * ( lastBaseline - firstBaseline );
+				}
 				return visibleCellCount;
 			}
 
 			y += lineSkip * Q4_TEXT_LINE_SPACING_SCALE;
 			if ( !calcOnly && y > rectDraw.Bottom() ) {
+				if ( measuredHeight != NULL ) {
+					*measuredHeight = lineSkip + ( verticallyCentered ? 2.0f : 1.0f ) * ( lastBaseline - firstBaseline );
+				}
 				return visibleCellCount;
 			}
 
