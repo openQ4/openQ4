@@ -1085,7 +1085,28 @@ void idWindow::Draw( int time, float x, float y ) {
 	const int style = static_cast<int>( textstyle );
 	const bool isChatWindow = ( flags & WIN_CHATWINDOW ) != 0;
 	const char *drawn = ( textEllipsis || textKeyNames || textOneLine ) && measuredShortened ? measuredDrawn.c_str() : text.c_str();
-	dc->DrawText( drawn, textScale, textAlign, foreColor, textRect, !( flags & WIN_NOWRAP ), -1, false, NULL, 0, textAdjust, style, isChatWindow );
+	float drawScale = textScale;
+	const bool wrap = !( flags & WIN_NOWRAP );
+	if ( wrap && !isChatWindow && !textEllipsis && textRect.w > 0.0f && textRect.h > 0.0f && drawScale > 0.08f
+			&& ( gui == NULL || !gui->LegacyRemastered() ) ) {
+		for ( int pass = 0; pass < 3; ++pass ) {
+			idList<int> lineBreaks;
+			dc->DrawText( drawn, drawScale, textAlign, foreColor, textRect, true, -1, true, &lineBreaks, 0, textAdjust, style, false );
+			const int lineCount = lineBreaks.Num() + 1;
+			const float lineSkip = dc->MaxCharHeight( drawScale ) * 1.15f;
+			const float totalHeight = lineCount * lineSkip;
+			if ( lineSkip <= 0.0f || totalHeight <= textRect.h + 0.5f ) {
+				break;
+			}
+			const float fitRatio = ( textRect.h / totalHeight ) * 0.96f;
+			const float nextScale = Max( 0.08f, drawScale * Min( 0.92f, fitRatio ) );
+			if ( nextScale >= drawScale - 0.001f ) {
+				break;
+			}
+			drawScale = nextScale;
+		}
+	}
+	dc->DrawText( drawn, drawScale, textAlign, foreColor, textRect, wrap, -1, false, NULL, 0, textAdjust, style, isChatWindow );
 
 	if ( gui_edit.GetBool() ) {
 		dc->EnableClipping( false );
@@ -1093,7 +1114,6 @@ void idWindow::Draw( int time, float x, float y ) {
 		dc->DrawText( va( "w: %i  h: %i", ( int )rect.w(), ( int )rect.h() ), 0.25, 0, dc->colorWhite, idRectangle( rect.x() + rect.w(), rect.y() + rect.h() + 5, 100, 20 ), false );
 		dc->EnableClipping( true );
 	}
-
 }
 
 /*
