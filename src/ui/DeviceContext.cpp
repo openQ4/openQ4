@@ -3189,7 +3189,6 @@ int idDeviceContext::DrawText( const char *text, float textScale, int textAlign,
 	const bool verticallyCentered = ( textAlign == Q4_TEXT_ALIGN_VERTICAL_CENTER );
 	float y = openQ4_InitialTextBaseline( rectDraw, textAlign, lineSkip );
 	const float firstBaseline = y;
-	float lastBaseline = y;
 	int count = 0;
 
 	while ( p != NULL ) {
@@ -3286,7 +3285,11 @@ int idDeviceContext::DrawText( const char *text, float textScale, int textAlign,
 		}
 
 		if ( lineBreak || wordBreak ) {
-			lastBaseline = y;
+			if ( measuredHeight != NULL ) {
+				// Centering puts the first baseline halfway down the box,
+				// so each subsequent line needs twice its advance in height.
+				*measuredHeight = lineSkip + ( verticallyCentered ? 2.0f : 1.0f ) * ( y - firstBaseline );
+			}
 			const float x = openQ4_AlignedTextX( rectDraw, textAlign, newLineWidth );
 
 			if ( wrap || newLine > 0 ) {
@@ -3307,24 +3310,15 @@ int idDeviceContext::DrawText( const char *text, float textScale, int textAlign,
 			}
 
 			if ( !wrap ) {
-				if ( measuredHeight != NULL ) {
-					*measuredHeight = lineSkip + ( verticallyCentered ? 2.0f : 1.0f ) * ( lastBaseline - firstBaseline );
-				}
 				return newLine;
 			}
 
 			if ( ( limit && count > limit ) || *p == '\0' ) {
-				if ( measuredHeight != NULL ) {
-					*measuredHeight = lineSkip + ( verticallyCentered ? 2.0f : 1.0f ) * ( lastBaseline - firstBaseline );
-				}
 				return visibleCellCount;
 			}
 
 			y += lineSkip * Q4_TEXT_LINE_SPACING_SCALE;
 			if ( !calcOnly && y > rectDraw.Bottom() ) {
-				if ( measuredHeight != NULL ) {
-					*measuredHeight = lineSkip + ( verticallyCentered ? 2.0f : 1.0f ) * ( lastBaseline - firstBaseline );
-				}
 				return visibleCellCount;
 			}
 

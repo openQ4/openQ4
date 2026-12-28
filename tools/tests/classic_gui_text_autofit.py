@@ -23,6 +23,7 @@ SUPPORT = r"""
 template <class T> T Min(T a, T b) { return std::min(a, b); }
 template <class T> T Max(T a, T b) { return std::max(a, b); }
 
+static constexpr int VIRTUAL_HEIGHT = 480;
 struct idVec4 { float x = 1.0f, y = 1.0f, z = 1.0f, w = 1.0f; };
 struct idRectangle { float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f; };
 
@@ -99,6 +100,15 @@ int main() {
     float finalNeededHeight = 0.0f;
     dc.DrawText(ruMonitorText, fittedScale, idDeviceContext::ALIGN_VERTICAL_CENTER, white, centeredBox, true, -1, true, nullptr, 0, 0, 0, false, &finalNeededHeight);
     assert(finalNeededHeight <= centeredBox.h);
+
+    // A centered box extending below the monitor must use its visible center
+    // when drawn too. The unclipped center alone would be at y=480.
+    idRectangle monitor{0.0f, 420.0f, 50.0f, 120.0f};
+    const float edgeScale = openQ4_FitWrappedClassicTextScale(&dc, "LIFT SYS", 1.0f, idDeviceContext::ALIGN_VERTICAL_CENTER, white, monitor, 0, 0);
+    assert(monitor.y == 420.0f && monitor.h == 56.0f);
+    assert(edgeScale == 1.0f);
+    const float lastBaseline = monitor.y + (monitor.h + 16.0f * edgeScale) * 0.5f + 20.0f * edgeScale;
+    assert(lastBaseline == VIRTUAL_HEIGHT - 4.0f);
 
     std::printf("classic_gui_text_autofit: PASS (single=%.3f, twoLine=%.3f, centeredRu=%.3f, height=%.1f<=%.1f)\n",
                 singleScale, twoLineScale, fittedScale, finalNeededHeight, centeredBox.h);

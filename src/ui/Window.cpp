@@ -1065,28 +1065,27 @@ void idWindow::MeasureText() {
 	measuredLines = static_cast<float>( lines );
 }
 
-static float openQ4_FitWrappedClassicTextScale( idDeviceContext *dc, const char *text, float textScale, int textAlign, const idVec4 &foreColor, const idRectangle &textRect, int textAdjust, int style ) {
-    float drawScale = textScale;
-    if ( dc == NULL || text == NULL || textRect.w <= 0.0f || textRect.h <= 0.0f || drawScale <= 0.08f ) {
-        return drawScale;
-    }
-    for ( int pass = 0; pass < 4; ++pass ) {
-        float neededHeight = 0.0f;
-        dc->DrawText( text, drawScale, textAlign, foreColor, textRect, true, -1, true, NULL, 0, textAdjust, style, false, &neededHeight );
-        const float maxAllowedHeight = ( textRect.y >= 0.0f && textRect.y < 476.0f )
-			? Min( textRect.h, 476.0f - textRect.y )
-			: textRect.h;
-		if ( neededHeight <= maxAllowedHeight ) {
+static float openQ4_FitWrappedClassicTextScale( idDeviceContext *dc, const char *text, float textScale, int textAlign, const idVec4 &foreColor, idRectangle &labelRect, int textAdjust, int style ) {
+	float drawScale = textScale;
+	if ( dc == NULL || text == NULL || labelRect.w <= 0.0f || labelRect.h <= 0.0f ) {
+		return drawScale;
+	}
+	// Leave room for descenders on the monitor. Center the actual draw in the
+	// same visible area we measured, even when the authored box extends below it.
+	const float bottom = VIRTUAL_HEIGHT - 4.0f;
+	if ( labelRect.y >= 0.0f && labelRect.y < bottom ) {
+		labelRect.h = Min( labelRect.h, bottom - labelRect.y );
+	}
+	for ( int pass = 0; pass < 4 && drawScale > 0.08f; ++pass ) {
+		float neededHeight = 0.0f;
+		dc->DrawText( text, drawScale, textAlign, foreColor, labelRect, true, -1, true, NULL, 0, textAdjust, style, false, &neededHeight );
+		if ( neededHeight <= labelRect.h ) {
 			break;
 		}
-		const float fitRatio = ( maxAllowedHeight / neededHeight ) * 0.96f;
-        const float nextScale = Max( 0.08f, drawScale * Min( 0.92f, fitRatio ) );
-        if ( nextScale >= drawScale - 0.001f ) {
-            break;
-        }
-        drawScale = nextScale;
-    }
-    return drawScale;
+		const float fitRatio = ( labelRect.h / neededHeight ) * 0.96f;
+		drawScale = Max( 0.08f, drawScale * Min( 0.92f, fitRatio ) );
+	}
+	return drawScale;
 }
 
 /*
@@ -1109,12 +1108,13 @@ void idWindow::Draw( int time, float x, float y ) {
 	const int style = static_cast<int>( textstyle );
 	const bool isChatWindow = ( flags & WIN_CHATWINDOW ) != 0;
 	const char *drawn = ( textEllipsis || textKeyNames || textOneLine ) && measuredShortened ? measuredDrawn.c_str() : text.c_str();
+	idRectangle labelRect = textRect;
 	float drawScale = textScale;
 	const bool wrap = !( flags & WIN_NOWRAP );
 	if ( wrap && !isChatWindow && !textEllipsis && ( gui == NULL || !gui->LegacyRemastered() ) ) {
-		drawScale = openQ4_FitWrappedClassicTextScale( dc, drawn, textScale, textAlign, foreColor, textRect, textAdjust, style );
+		drawScale = openQ4_FitWrappedClassicTextScale( dc, drawn, textScale, textAlign, foreColor, labelRect, textAdjust, style );
 	}
-	dc->DrawText( drawn, drawScale, textAlign, foreColor, textRect, wrap, -1, false, NULL, 0, textAdjust, style, isChatWindow );
+	dc->DrawText( drawn, drawScale, textAlign, foreColor, labelRect, wrap, -1, false, NULL, 0, textAdjust, style, isChatWindow );
 
 	if ( gui_edit.GetBool() ) {
 		dc->EnableClipping( false );
